@@ -1,0 +1,45 @@
+"""Gráficas exploratorias de las series diarias (etapa 2.1)."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from despacho_multiobjetivo.reportes import series as graficas
+
+
+def _total():
+    # 15 de enero a 15 de marzo de 2025 y 2026: 10 pedidos los días hábiles, 0 domingos y festivos
+    fechas = pd.date_range("2025-01-15", "2025-03-15").append(pd.date_range("2026-01-15", "2026-03-15"))
+    pedidos = np.where(fechas.dayofweek == 6, 0, 10)
+    return pd.DataFrame({"fecha": fechas, "pedidos": pedidos, "unidades": pedidos * 2, "kilos": pedidos * 50.0,
+                         "peso_promedio": np.where(pedidos > 0, 50.0, np.nan), "flete_pagado": pedidos * 1_000.0,
+                         "flete_actualizado": pedidos * 1_100.0})
+
+
+def _regiones():
+    total = _total()
+    norte = total.assign(region="NORTE")
+    sur = total.assign(region="SUR", pedidos=np.where(total["fecha"].dt.dayofweek < 3, 0, total["pedidos"]))
+    return pd.concat([norte, sur], ignore_index=True)
+
+
+def test_promedio_diario_por_mes_y_anio_divide_por_los_dias_del_rango():
+    tabla = graficas.monthly_daily_average(_total(), "pedidos")
+    # Enero de 2025 trae solo del 15 al 31 (17 días, 2 domingos: 19 y 26): (15 × 10) / 17
+    assert tabla.loc[1, 2025] == pytest.approx(150 / 17)
+    assert list(tabla.columns) == [2025, 2026]
+    assert np.isnan(tabla.loc[4, 2025])                        # abril no está en la serie
+
+
+def test_porcentaje_de_dias_habiles_sin_despachos_por_region():
+    porcentaje = graficas.zero_share(_regiones())
+    assert porcentaje["NORTE"] == 0
+    assert 0.4 < porcentaje["SUR"] < 0.6                       # lunes a miércoles en 0: la mitad de los hábiles
+
+
+@pytest.mark.parametrize("funcion, datos", [
+    ("plot_daily_overview", _total), ("plot_years_overlay", _total), ("plot_calendar_profiles", _total),
+    ("plot_regions", _regiones), ("plot_zero_share", _regiones)])
+def test_cada_grafica_se_guarda(tmp_path, funcion, datos):
+    ruta = tmp_path / f"{funcion}.png"
+    getattr(graficas, funcion)(datos(), str(ruta))
+    assert ruta.exists() and ruta.stat().st_size > 0
