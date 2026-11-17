@@ -52,3 +52,10 @@ def test_pedidos_por_semana_solo_semanas_completas_de_lunes_a_domingo():
     assert (norte["fecha"].dt.dayofweek == 6).all()                # fechadas en el domingo
     assert norte["fecha"].min() == pd.Timestamp("2025-01-26")      # primera semana completa: 20 al 26 de enero
     assert (norte["pedidos"] == 60).all()                          # 6 días hábiles × 10 (sin festivos en el medio)
+
+
+def test_grafica_de_clientes_y_traslados_se_guarda(tmp_path):
+    ruta = tmp_path / "componentes.png"
+    total = _total()
+    graficas.plot_components({"Clientes": total, "Traslados": total.assign(pedidos=total["pedidos"] // 5)}, str(ruta))
+    assert ruta.exists() and ruta.stat().st_size > 0

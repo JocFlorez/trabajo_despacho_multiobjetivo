@@ -93,6 +93,31 @@ def plot_daily_overview(serie: pd.DataFrame, ruta: str) -> None:
     plt.close(fig)
 
 
+def plot_components(componentes: dict, ruta: str) -> None:
+    # Clientes y traslados en el tiempo, media móvil de 28 días: pedidos, kilos, flete pagado y kilos por pedido.
+    # componentes: {"Clientes": serie diaria, "Traslados": serie diaria} (series de series/diarias.py)
+    colores = [AZUL, NARANJA, AQUA]
+    paneles = (("pedidos", "Pedidos por día", MILES), ("kilos", "Kilos por día", MILES),
+               ("flete_pagado", "Flete pagado por día (millones de pesos)", MILLONES),
+               ("kilos_por_pedido", "Kilos por pedido", MILES))
+    fig, ejes = plt.subplots(2, 2, figsize=(14, 7.5), sharex=True)
+    for (nombre, serie), color in zip(componentes.items(), colores):
+        sumas = serie.set_index("fecha")[["pedidos", "kilos", "flete_pagado"]].rolling("28D", min_periods=28).sum()
+        media = sumas / 28
+        media["kilos_por_pedido"] = sumas["kilos"] / sumas["pedidos"].replace(0, np.nan)
+        for ax, (variable, _, _) in zip(ejes.flat, paneles):
+            ax.plot(media.index, media[variable], color=color, linewidth=2, label=nombre)
+    for ax, (_, titulo, formato) in zip(ejes.flat, paneles):
+        ax.yaxis.set_major_formatter(formato)
+        _style(ax, titulo + " · media móvil de 28 días")
+        ax.xaxis.set_major_formatter(FECHA)
+    manejadores, etiquetas = ejes[0, 0].get_legend_handles_labels()
+    fig.legend(manejadores, etiquetas, frameon=False, fontsize=10, loc="upper center", ncol=len(etiquetas))
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    fig.savefig(ruta, dpi=150)
+    plt.close(fig)
+
+
 def plot_years_overlay(serie: pd.DataFrame, ruta: str) -> None:
     # Un panel por variable: promedio por día de cada mes, una línea por año, para comparar el mismo mes entre años
     fig, ejes = plt.subplots(1, 3, figsize=(15, 4.8))

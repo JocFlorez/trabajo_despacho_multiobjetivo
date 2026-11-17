@@ -5,6 +5,10 @@ región logística. El rango por defecto va del 8 de enero de 2024 al 25 de octu
 archivo arranca incompleto y después del 25 de octubre faltan despachos de las transportadoras que cortan el 26
 (decisiones de Johan del 2026-11-16). Los días se cuentan por fecha de captura.
 
+Tres niveles (decisión de Johan del 2026-11-16): el total, los despachos a clientes y los traslados a sedes propias
+(dispatch_component). Los traslados se quedan en el modelo de despacho porque son una fuente grande de consolidación,
+pero se comportan distinto (pocos camiones completos, a saltos) y se analizan aparte; el total es la suma de los dos.
+
 Columnas de la serie:
   fecha, region (solo por región), pedidos (despachos del día), unidades, kilos,
   peso_promedio (kilos por pedido; vacío si no hubo pedidos),
@@ -21,6 +25,14 @@ from despacho_multiobjetivo.datos import data_processing as dp
 
 SERIE_INICIO, SERIE_FIN = "2024-01-08", "2026-10-25"
 ANIO_TARIFAS = 2026   # año de las tarifas del cotizador (COTIZADOR 2026)
+COMPONENTES = ("CLIENTES", "TRASLADOS")
+
+
+def dispatch_component(despachos: pd.DataFrame) -> pd.Series:
+    # Componente de cada despacho según tipo_despacho (ya unificado por dp.normalize_dispatch_type): CLIENTES, o
+    # TRASLADOS para todo lo demás (TRASLADOS, TRASLADOS AL GASTO y OTROS, que van a sedes propias o son internos)
+    tipo = despachos["tipo_despacho"].astype("string").str.strip().str.upper()
+    return pd.Series(np.where(tipo == "CLIENTES", "CLIENTES", "TRASLADOS"), index=despachos.index, name="componente")
 
 
 def cached_direct_freight(despachos: pd.DataFrame) -> pd.Series:

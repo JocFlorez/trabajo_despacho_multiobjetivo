@@ -137,3 +137,9 @@ def test_procesar_despachos_acepta_un_dataframe_ya_cargado(monkeypatch):
     with pytest.raises(RuntimeError):
         dp.process_shipments(pd.DataFrame({"a": [1, 2, 3]}))
     assert llamado["filas"] == 3
+
+
+def test_componente_clientes_y_todo_lo_demas_es_traslado():
+    despachos = pd.DataFrame({"tipo_despacho": ["CLIENTES", "TRASLADOS", "TRASLADOS AL GASTO", "OTROS", " clientes "]})
+    assert diarias.dispatch_component(despachos).tolist() == [
+        "CLIENTES", "TRASLADOS", "TRASLADOS", "TRASLADOS", "CLIENTES"]

@@ -6,6 +6,7 @@ scripts/construir_series.py) y guarda las imágenes en data/processed/graficas_s
   3_perfiles_calendario.png     pedidos por día de la semana, por mes y por día del mes
   4_regiones.png                pedidos por semana de cada región
   5_dias_sin_despachos.png      días hábiles sin ningún despacho, por región
+  6_clientes_y_traslados.png    pedidos, kilos, flete y kilos por pedido de clientes y de traslados
 El flete actualizado se oculta los días en que falta cotizar más del 5 % de los pedidos (no sería comparable).
 Uso: .venv/Scripts/python.exe scripts/graficar_series.py
 """
@@ -37,6 +38,9 @@ if __name__ == "__main__":
     graficas.plot_calendar_profiles(total, str(CARPETA / "3_perfiles_calendario.png"))
     graficas.plot_regions(region, str(CARPETA / "4_regiones.png"))
     graficas.plot_zero_share(region, str(CARPETA / "5_dias_sin_despachos.png"))
+    componentes = {nombre.title(): pd.read_csv(PROCESSED / f"series_diarias_{SEDE}_{nombre}.csv", parse_dates=["fecha"])
+                   for nombre in ("clientes", "traslados")}
+    graficas.plot_components(componentes, str(CARPETA / "6_clientes_y_traslados.png"))
     print(f"Gráficas en {CARPETA}")
     print("Días hábiles sin despachos por región:")
     print(graficas.zero_share(region).map("{:.1%}".format).to_string())
