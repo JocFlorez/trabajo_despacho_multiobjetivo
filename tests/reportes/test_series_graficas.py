@@ -43,3 +43,12 @@ def test_cada_grafica_se_guarda(tmp_path, funcion, datos):
     ruta = tmp_path / f"{funcion}.png"
     getattr(graficas, funcion)(datos(), str(ruta))
     assert ruta.exists() and ruta.stat().st_size > 0
+
+
+def test_pedidos_por_semana_solo_semanas_completas_de_lunes_a_domingo():
+    # _total arranca el miércoles 15 de enero de 2025: esa semana queda incompleta y no cuenta
+    semanal = graficas.weekly_orders(_regiones())
+    norte = semanal[semanal["region"] == "NORTE"]
+    assert (norte["fecha"].dt.dayofweek == 6).all()                # fechadas en el domingo
+    assert norte["fecha"].min() == pd.Timestamp("2025-01-26")      # primera semana completa: 20 al 26 de enero
+    assert (norte["pedidos"] == 60).all()                          # 6 días hábiles × 10 (sin festivos en el medio)

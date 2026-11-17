@@ -151,11 +151,18 @@ def _boxes(ax, grupos: list, etiquetas: list) -> None:
     ax.set_xticks(range(1, len(etiquetas) + 1), etiquetas)
 
 
+def weekly_orders(serie_region: pd.DataFrame) -> pd.DataFrame:
+    # Pedidos por semana de cada región: semanas de lunes a domingo, fechadas en el domingo. Las semanas incompletas
+    # de los extremos se quitan (la serie va del lunes 8 de enero de 2024 al domingo 25 de octubre de 2026, así que
+    # con ella no sobra ninguna). Columnas: region, fecha (domingo de la semana), pedidos
+    agrupado = serie_region.set_index("fecha").groupby("region")["pedidos"].resample("W-SUN")
+    semanal = pd.DataFrame({"pedidos": agrupado.sum(), "dias": agrupado.size()}).reset_index()
+    return semanal[semanal["dias"] == 7].drop(columns="dias").reset_index(drop=True)
+
+
 def plot_regions(serie_region: pd.DataFrame, ruta: str) -> None:
     # Un panel por región (de mayor a menor volumen): pedidos por semana. Cada panel con su propia escala.
-    # Semanas completas de 7 días desde el primer día de la serie (el 8 de enero de 2024 es lunes)
-    semanal = (serie_region.set_index("fecha").groupby("region")["pedidos"].resample("7D", origin="start")
-               .sum().reset_index())
+    semanal = weekly_orders(serie_region)
     orden = serie_region.groupby("region")["pedidos"].sum().sort_values(ascending=False).index
     columnas = 2
     filas = int(np.ceil(len(orden) / columnas))
