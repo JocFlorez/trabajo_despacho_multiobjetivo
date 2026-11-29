@@ -60,6 +60,14 @@ def test_correlograma_se_guarda(tmp_path):
     assert ruta.exists() and ruta.stat().st_size > 0
 
 
+def test_correlograma_semanal_sin_periodo_se_guarda(tmp_path):
+    ruta = tmp_path / "correlograma_semanal.png"
+    semanal = _total().iloc[:56].assign(kilos=np.arange(56.0) % 5)
+    graficas.plot_correlogram(semanal, {"kilos": "Kilos por semana"}, str(ruta), rezago_maximo=10, periodo=None,
+                              unidad="semanas")
+    assert ruta.exists() and ruta.stat().st_size > 0
+
+
 def test_grafica_de_clientes_y_traslados_se_guarda(tmp_path):
     ruta = tmp_path / "componentes.png"
     total = _total()

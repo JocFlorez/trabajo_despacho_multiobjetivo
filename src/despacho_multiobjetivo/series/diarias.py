@@ -122,3 +122,19 @@ def daily_series(despachos: pd.DataFrame, inicio: str = SERIE_INICIO, fin: str =
                 ["pedidos", "unidades", "kilos", "peso_promedio", "flete_pagado", "sin_flete_pagado",
                  "flete_actualizado", "sin_flete_actualizado"])
     return serie[columnas]
+
+
+def weekly_series(serie: pd.DataFrame) -> pd.DataFrame:
+    # Serie semanal a partir de la diaria (de la sede completa o de un nivel, sin región): suma de lunes a domingo,
+    # solo semanas completas (7 días en la serie). Al sumar la semana desaparece el ciclo de lunes a domingo.
+    # Columnas: fecha (el domingo que cierra la semana), pedidos, unidades, kilos, peso_promedio, flete_pagado,
+    # sin_flete_pagado, flete_actualizado, sin_flete_actualizado
+    sumables = ["pedidos", "unidades", "kilos", "flete_pagado", "sin_flete_pagado", "flete_actualizado",
+                "sin_flete_actualizado"]
+    indexada = serie.set_index("fecha")
+    semanal = indexada[sumables].resample("W-SUN").sum(min_count=1)
+    dias = indexada["pedidos"].resample("W-SUN").size()
+    semanal = semanal[dias == 7].reset_index()
+    semanal["peso_promedio"] = semanal["kilos"] / semanal["pedidos"].replace(0, np.nan)
+    return semanal[["fecha", "pedidos", "unidades", "kilos", "peso_promedio", "flete_pagado", "sin_flete_pagado",
+                    "flete_actualizado", "sin_flete_actualizado"]]

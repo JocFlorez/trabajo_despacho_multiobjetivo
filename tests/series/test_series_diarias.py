@@ -18,6 +18,19 @@ def _despachos():
     })
 
 
+def test_serie_semanal_suma_de_lunes_a_domingo_solo_semanas_completas():
+    # Del miércoles 5 de marzo al martes 25 de marzo de 2025: completas solo las semanas que cierran el 16 y el 23
+    fechas = pd.date_range("2025-03-05", "2025-03-25")
+    serie = pd.DataFrame({"fecha": fechas, "pedidos": 2, "unidades": 3.0, "kilos": 10.0, "peso_promedio": 5.0,
+                          "flete_pagado": 100.0, "sin_flete_pagado": 0, "flete_actualizado": 110.0,
+                          "sin_flete_actualizado": 0})
+    semanal = diarias.weekly_series(serie)
+    assert semanal["fecha"].tolist() == [pd.Timestamp("2025-03-16"), pd.Timestamp("2025-03-23")]
+    assert semanal["pedidos"].tolist() == [14, 14]
+    assert semanal["kilos"].tolist() == [70, 70]
+    assert semanal["peso_promedio"].tolist() == [5, 5]
+
+
 def test_serie_total_tiene_un_dia_por_fila_con_ceros_los_dias_sin_despachos():
     serie = diarias.daily_series(_despachos(), "2025-03-01", "2025-03-03")
     assert serie["fecha"].tolist() == list(pd.date_range("2025-03-01", "2025-03-03"))

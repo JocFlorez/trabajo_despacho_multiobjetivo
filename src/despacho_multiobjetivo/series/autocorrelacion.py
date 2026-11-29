@@ -16,6 +16,10 @@ REZAGO_MAXIMO = 35                # cinco semanas: cubre del 28 al 31, donde que
                                   # (decisión de Johan, 2026-11-28)
 REZAGOS_LJUNG_BOX = (7, 14, 28)   # 14 = 2 × periodo semanal (Hyndman y Athanasopoulos) es el principal;
                                   # 7 y 28 son sensibilidad (decisión de Johan, 2026-11-28)
+# Serie semanal (suma de lunes a domingo, diarias.weekly_series): sin ciclo semanal; unas 146 semanas
+REZAGO_MAXIMO_SEMANAL = 26               # medio año (regla práctica: no pasar de n/4)
+REZAGOS_LJUNG_BOX_SEMANAL = (4, 10, 13)  # 10 = regla de Hyndman sin estacionalidad, el principal (Johan,
+                                         # 2026-11-28); 4 (un mes) y 13 (un trimestre) son sensibilidad
 
 
 def correlogram(x, rezago_maximo: int = REZAGO_MAXIMO) -> pd.DataFrame:
