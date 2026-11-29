@@ -54,6 +54,12 @@ def test_pedidos_por_semana_solo_semanas_completas_de_lunes_a_domingo():
     assert (norte["pedidos"] == 60).all()                          # 6 días hábiles × 10 (sin festivos en el medio)
 
 
+def test_correlograma_se_guarda(tmp_path):
+    ruta = tmp_path / "correlograma.png"
+    graficas.plot_correlogram(_total(), {"pedidos": "Pedidos por día", "kilos": "Kilos por día"}, str(ruta), "Total")
+    assert ruta.exists() and ruta.stat().st_size > 0
+
+
 def test_grafica_de_clientes_y_traslados_se_guarda(tmp_path):
     ruta = tmp_path / "componentes.png"
     total = _total()

@@ -14,6 +14,8 @@ import pandas as pd
 import matplotlib.dates as mdates
 from matplotlib.ticker import FuncFormatter, MultipleLocator, PercentFormatter
 
+from despacho_multiobjetivo.series import autocorrelacion
+
 AZUL, NARANJA, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
 COLOR_ANIO = {2024: AZUL, 2025: NARANJA, 2026: AQUA}
 GRIS_DATO, GRIS_TEXTO, GRIS_SUAVE = "#b5b3ad", "#5f5e5a", "#8a8984"
@@ -114,6 +116,31 @@ def plot_components(componentes: dict, ruta: str) -> None:
     manejadores, etiquetas = ejes[0, 0].get_legend_handles_labels()
     fig.legend(manejadores, etiquetas, frameon=False, fontsize=10, loc="upper center", ncol=len(etiquetas))
     fig.tight_layout(rect=(0, 0, 1, 0.95))
+    fig.savefig(ruta, dpi=150)
+    plt.close(fig)
+
+
+def plot_correlogram(serie: pd.DataFrame, variables: dict, ruta: str, titulo: str = "") -> None:
+    # Una fila por variable y dos columnas: ACF y PACF desde el rezago 1 (el 0 siempre vale 1). Los múltiplos de 7
+    # en naranja (ciclo semanal); la franja gris es ±1,96/√n.
+    # variables: {"columna de la serie": "título del panel"}
+    fig, ejes = plt.subplots(len(variables), 2, figsize=(13, 3 * len(variables)), squeeze=False)
+    for fila, (variable, nombre) in enumerate(variables.items()):
+        tabla = autocorrelacion.correlogram(serie[variable]).iloc[1:]
+        colores = np.where(tabla["rezago"] % 7 == 0, NARANJA, AZUL)
+        for ax, columna, sufijo in ((ejes[fila, 0], "acf", "ACF"), (ejes[fila, 1], "pacf", "PACF")):
+            ax.axhspan(-tabla["banda"].iloc[0], tabla["banda"].iloc[0], color="#e6e5e1", zorder=0)
+            ax.bar(tabla["rezago"], tabla[columna], color=colores, width=0.6)
+            ax.axhline(0, color=GRIS_SUAVE, linewidth=0.8)
+            ax.set_xlim(0.3, tabla["rezago"].max() + 0.7)
+            ax.set_ylim(min(-0.2, tabla[columna].min() - 0.05), max(0.5, tabla[columna].max() + 0.05))
+            ax.xaxis.set_major_locator(MultipleLocator(7))
+            _style(ax, f"{nombre} · {sufijo}")
+    for ax in ejes[-1]:
+        ax.set_xlabel("Rezago (días)", color=GRIS_TEXTO, fontsize=9)
+    if titulo:
+        fig.suptitle(titulo, x=0.01, ha="left", fontsize=13, color="#2b2b29")
+    fig.tight_layout(rect=(0, 0, 1, 0.97 if titulo else 1))
     fig.savefig(ruta, dpi=150)
     plt.close(fig)
 
