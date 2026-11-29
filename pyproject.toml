@@ -21,6 +21,7 @@ dependencies = [
     "pymoo",
     "matplotlib",
     "statsmodels",
+    "pymannkendall",
 ]
 
 [project.optional-dependencies]

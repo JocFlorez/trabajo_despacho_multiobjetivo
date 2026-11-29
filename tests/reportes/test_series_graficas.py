@@ -68,6 +68,16 @@ def test_correlograma_semanal_sin_periodo_se_guarda(tmp_path):
     assert ruta.exists() and ruta.stat().st_size > 0
 
 
+def test_grafica_de_tendencia_semanal_se_guarda(tmp_path):
+    ruta = tmp_path / "tendencia.png"
+    semanal = pd.DataFrame({"fecha": pd.date_range("2025-01-05", periods=60, freq="W-SUN"),
+                            "kilos": np.arange(60.0) * 10 + 500})
+    resultados = pd.DataFrame({"nivel": ["total"], "variable": ["kilos"], "prueba": ["hamed_rao"],
+                               "p_valor": [0.001], "cambio_anual_pct": [0.5]})
+    graficas.plot_weekly_trend({"total": semanal}, {"kilos": "Kilos por semana"}, resultados, str(ruta))
+    assert ruta.exists() and ruta.stat().st_size > 0
+
+
 def test_grafica_de_clientes_y_traslados_se_guarda(tmp_path):
     ruta = tmp_path / "componentes.png"
     total = _total()

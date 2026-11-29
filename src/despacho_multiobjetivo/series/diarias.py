@@ -138,3 +138,19 @@ def weekly_series(serie: pd.DataFrame) -> pd.DataFrame:
     semanal["peso_promedio"] = semanal["kilos"] / semanal["pedidos"].replace(0, np.nan)
     return semanal[["fecha", "pedidos", "unidades", "kilos", "peso_promedio", "flete_pagado", "sin_flete_pagado",
                     "flete_actualizado", "sin_flete_actualizado"]]
+
+
+def monthly_series(serie: pd.DataFrame) -> pd.DataFrame:
+    # Serie mensual a partir de la diaria: suma del mes, solo meses completos (la serie trae todos sus días). Con el
+    # rango por defecto se descartan enero de 2024 (arranca el 8) y octubre de 2026 (termina el 25) (decisión de
+    # Johan, 2026-11-28).
+    # Columnas: fecha (primer día del mes) y las mismas de weekly_series
+    sumables = ["pedidos", "unidades", "kilos", "flete_pagado", "sin_flete_pagado", "flete_actualizado",
+                "sin_flete_actualizado"]
+    indexada = serie.set_index("fecha")
+    mensual = indexada[sumables].resample("MS").sum(min_count=1)
+    dias = indexada["pedidos"].resample("MS").size()
+    mensual = mensual[dias == mensual.index.days_in_month].reset_index()
+    mensual["peso_promedio"] = mensual["kilos"] / mensual["pedidos"].replace(0, np.nan)
+    return mensual[["fecha", "pedidos", "unidades", "kilos", "peso_promedio", "flete_pagado", "sin_flete_pagado",
+                    "flete_actualizado", "sin_flete_actualizado"]]

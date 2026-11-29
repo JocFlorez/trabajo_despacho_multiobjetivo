@@ -14,7 +14,7 @@ import pandas as pd
 import matplotlib.dates as mdates
 from matplotlib.ticker import FuncFormatter, MultipleLocator, PercentFormatter
 
-from despacho_multiobjetivo.series import autocorrelacion
+from despacho_multiobjetivo.series import autocorrelacion, tendencia
 
 AZUL, NARANJA, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
 COLOR_ANIO = {2024: AZUL, 2025: NARANJA, 2026: AQUA}
@@ -144,6 +144,31 @@ def plot_correlogram(serie: pd.DataFrame, variables: dict, ruta: str, titulo: st
     if titulo:
         fig.suptitle(titulo, x=0.01, ha="left", fontsize=13, color="#2b2b29")
     fig.tight_layout(rect=(0, 0, 1, 0.97 if titulo else 1))
+    fig.savefig(ruta, dpi=150)
+    plt.close(fig)
+
+
+def plot_weekly_trend(semanales: dict, variables: dict, resultados: pd.DataFrame, ruta: str) -> None:
+    # Una fila por variable y una columna por nivel: la serie semanal en gris y la recta de Sen en azul; en el título,
+    # el resultado de Mann–Kendall con la corrección de Hamed–Rao (cambio por año y valor p).
+    # semanales: {"nivel": serie semanal}; variables: {"columna": "título"};
+    # resultados: tabla con columnas nivel, variable, prueba, p_valor, cambio_anual_pct
+    fig, ejes = plt.subplots(len(variables), len(semanales), figsize=(5 * len(semanales), 3 * len(variables)),
+                             squeeze=False, sharex=True)
+    for columna, (nivel, semanal) in enumerate(semanales.items()):
+        for fila, (variable, nombre) in enumerate(variables.items()):
+            ax = ejes[fila, columna]
+            ax.plot(semanal["fecha"], semanal[variable], color=GRIS_DATO, linewidth=1)
+            ax.plot(semanal["fecha"], tendencia.sen_line(semanal[variable]), color=AZUL, linewidth=2)
+            fila_resultado = resultados[(resultados["nivel"] == nivel) & (resultados["variable"] == variable) &
+                                        (resultados["prueba"] == "hamed_rao")].iloc[0]
+            cambio = f"{fila_resultado['cambio_anual_pct']:+.1%}".replace(".", ",")
+            p = f"{fila_resultado['p_valor']:.3f}".replace(".", ",")
+            ax.yaxis.set_major_formatter(MILLONES if "flete" in variable else MILES)
+            ax.xaxis.set_major_formatter(FECHA)
+            ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=(1, 7)))
+            _style(ax, f"{nivel.title()} · {nombre}\n{cambio} por año · p = {p}")
+    fig.tight_layout()
     fig.savefig(ruta, dpi=150)
     plt.close(fig)
 
