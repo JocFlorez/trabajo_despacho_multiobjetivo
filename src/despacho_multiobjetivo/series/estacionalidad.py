@@ -23,7 +23,8 @@ from despacho_multiobjetivo.series import tendencia
 PERIODO_SEMANAL = 7
 # Ventana de la tendencia en días (impar). Con la ventana por defecto de statsmodels (15 días) la tendencia sigue los
 # vaivenes de una semana a otra y se lleva la memoria; con 91 días (un trimestre) la tendencia solo recoge el nivel
-# lento y el ciclo anual, y la memoria de menos de un trimestre queda en el residuo. Pendiente de confirmar con Johan.
+# lento y el ciclo anual, y la memoria de menos de un trimestre queda en el residuo (decisión de Johan, 2026-12-01;
+# la de 15 días se reporta como sensibilidad).
 VENTANA_TENDENCIA = 91
 VENTANA_TENDENCIA_STATSMODELS = 15
 DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
