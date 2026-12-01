@@ -277,3 +277,61 @@ def plot_zero_share(serie_region: pd.DataFrame, ruta: str) -> None:
     fig.tight_layout()
     fig.savefig(ruta, dpi=150)
     plt.close(fig)
+
+
+def plot_stl(fechas: pd.Series, descomposiciones: dict, ruta: str, titulo: str = "") -> None:
+    # Descomposición STL: una columna por variable y cuatro filas (observado, tendencia, estacional semanal, residuo),
+    # cada fila con su propia escala. descomposiciones: {"título de la variable": tabla de
+    # estacionalidad.stl_decomposition}; si el título dice "flete", el eje va en millones.
+    filas = (("observado", "Observado"), ("tendencia", "Tendencia"), ("estacional", "Estacional semanal"),
+             ("residuo", "Residuo"))
+    fig, ejes = plt.subplots(len(filas), len(descomposiciones), figsize=(5.5 * len(descomposiciones), 9),
+                             sharex=True, squeeze=False)
+    for columna, (nombre, tabla) in enumerate(descomposiciones.items()):
+        for fila, (componente, etiqueta) in enumerate(filas):
+            ax = ejes[fila, columna]
+            color, ancho = (AZUL, 2) if componente == "tendencia" else (GRIS_DATO, 0.6)
+            ax.plot(fechas, tabla[componente], color=color, linewidth=ancho)
+            if componente in ("estacional", "residuo"):
+                ax.axhline(0, color=GRIS_SUAVE, linewidth=0.8)
+            ax.yaxis.set_major_formatter(MILLONES if "flete" in nombre.lower() else MILES)
+            ax.xaxis.set_major_formatter(FECHA)
+            ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=(1, 7)))
+            _style(ax, f"{nombre} · {etiqueta}" if fila == 0 else etiqueta)
+    if titulo:
+        fig.suptitle(titulo, x=0.01, ha="left", fontsize=13, color="#2b2b29")
+    fig.tight_layout(rect=(0, 0, 1, 0.97 if titulo else 1))
+    fig.savefig(ruta, dpi=150)
+    plt.close(fig)
+
+
+def plot_calendar_effects(perfiles: dict, pruebas: dict, ruta: str, titulo: str = "") -> None:
+    # Efectos de calendario: una fila por variable y una columna por efecto (día de la semana, tramo del día del mes,
+    # después de festivo). Barras = índice del grupo (1,00 = día hábil típico, línea punteada); en el título, el valor p
+    # de Kruskal–Wallis y el tamaño del efecto ε². perfiles y pruebas: {"título de la variable": tabla de
+    # estacionalidad.calendar_effects}
+    efectos = {"dia_semana": "Día de la semana", "tramo": "Tramo del día del mes",
+               "despues_de_festivo": "Después de festivo"}
+    fig, ejes = plt.subplots(len(perfiles), len(efectos), figsize=(15, 3.2 * len(perfiles)), squeeze=False,
+                             gridspec_kw={"width_ratios": [1.2, 1.2, 0.6]})
+    for fila, (nombre, perfil) in enumerate(perfiles.items()):
+        for columna, (efecto, etiqueta) in enumerate(efectos.items()):
+            ax = ejes[fila, columna]
+            datos = perfil[perfil["efecto"] == efecto]
+            prueba = pruebas[nombre].set_index("efecto").loc[efecto]
+            grupos = [g.replace("Después de festivo", "Después\nde festivo").replace("Otro día hábil", "Otro día\nhábil")
+                      for g in datos["grupo"]]
+            ax.bar(grupos, datos["indice"], color=AZUL, width=0.6)
+            ax.axhline(1, color=GRIS_SUAVE, linewidth=1, linestyle="--")
+            for posicion, valor in enumerate(datos["indice"]):
+                ax.annotate(f"{valor:.2f}".replace(".", ","), (posicion, valor), xytext=(0, 3),
+                            textcoords="offset points", ha="center", fontsize=8, color=GRIS_TEXTO)
+            ax.set_ylim(0, max(1.5, datos["indice"].max() + 0.15))
+            p = "< 0,001" if prueba["p_valor"] < 0.001 else f"= {prueba['p_valor']:.3f}".replace(".", ",")
+            e2 = f"{prueba['epsilon2']:.3f}".replace(".", ",")
+            _style(ax, f"{nombre if columna == 0 else ''}{' · ' if columna == 0 else ''}{etiqueta}\np {p} · ε² = {e2}")
+    if titulo:
+        fig.suptitle(titulo, x=0.01, ha="left", fontsize=13, color="#2b2b29")
+    fig.tight_layout(rect=(0, 0, 1, 0.97 if titulo else 1))
+    fig.savefig(ruta, dpi=150)
+    plt.close(fig)

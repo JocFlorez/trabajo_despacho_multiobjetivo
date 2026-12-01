@@ -78,6 +78,16 @@ def test_grafica_de_tendencia_semanal_se_guarda(tmp_path):
     assert ruta.exists() and ruta.stat().st_size > 0
 
 
+def test_descomposicion_stl_y_efectos_de_calendario_se_guardan(tmp_path):
+    from despacho_multiobjetivo.series import estacionalidad
+    total = _total()
+    stl = estacionalidad.stl_decomposition(total["pedidos"].astype(float) + np.arange(len(total)) % 3)
+    graficas.plot_stl(total["fecha"], {"Pedidos": stl}, str(tmp_path / "stl.png"), "Total")
+    pruebas, perfil = estacionalidad.calendar_effects(total["fecha"], total["kilos"] + np.arange(len(total)) % 5)
+    graficas.plot_calendar_effects({"Kilos": perfil}, {"Kilos": pruebas}, str(tmp_path / "calendario.png"), "Total")
+    assert (tmp_path / "stl.png").stat().st_size > 0 and (tmp_path / "calendario.png").stat().st_size > 0
+
+
 def test_grafica_de_clientes_y_traslados_se_guarda(tmp_path):
     ruta = tmp_path / "componentes.png"
     total = _total()
